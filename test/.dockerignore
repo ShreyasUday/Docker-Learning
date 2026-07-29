@@ -2,5 +2,8 @@ node_modules
 npm-debug.log
 .git
 .gitignore
+.dockerignore
 README.md
 .DS_Store
+Dockerfile.naive
+*.md
