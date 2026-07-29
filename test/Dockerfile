@@ -1,16 +1,26 @@
-FROM ubuntu
+# Use the official Node.js slim image instead of a full Ubuntu install
+# This drops image size from ~1GB+ to under 200MB
+FROM node:18-slim
 
-RUN apt-get update
-RUN apt-get install -y curl
-RUN curl -sL https://deb.nodesource.com/setup_18.x | bash -
-RUN apt-get upgrade -y
-RUN apt-get install -y nodejs
+# Set a working directory inside the container
+WORKDIR /app
 
-COPY package.json package.json
-COPY package-lock.json package-lock.json
-COPY server.js server.js
-COPY app.js app.js
+# Copy dependency files first (layer caching optimization)
+# If source code changes but package.json doesn't, npm install is skipped on rebuild
+COPY package*.json ./
 
-RUN npm install
+# Install only production dependencies
+RUN npm install --omit=dev
 
-ENTRYPOINT [ "node", "server.js" ]
+# Copy application source code
+COPY app.js server.js ./
+
+# Run as non-root user for security
+# The 'node' user is built into the official Node.js image
+USER node
+
+# Document the port this container listens on
+EXPOSE 8000
+
+# Start the application
+ENTRYPOINT ["node", "server.js"]
