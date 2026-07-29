@@ -1,0 +1,61 @@
+# ============================================
+# Multi-Stage Build Example
+# ============================================
+# Multi-stage builds let you use one image for building/installing
+# and a different (smaller) image for running. Only the final stage
+# ends up in your production image.
+#
+# Why? Your build tools (npm, gcc, python) bloat the image.
+# Your app doesn't need them at runtime.
+# ============================================
+
+# ----- Stage 1: Builder -----
+# This stage installs ALL dependencies (including devDependencies)
+# We use the full node image here because we might need build tools
+FROM node:18 AS builder
+
+WORKDIR /app
+
+# Copy dependency manifests
+COPY package*.json ./
+
+# Install everything (including devDependencies for building)
+RUN npm ci
+
+# Copy source code
+COPY app.js server.js ./
+
+# If you had a build step (TypeScript, bundling, etc.), it would go here:
+# RUN npm run build
+
+# ----- Stage 2: Production -----
+# This is the final image that actually runs. It's tiny.
+FROM node:18-slim AS production
+
+WORKDIR /app
+
+# Copy ONLY the production dependencies from builder
+COPY --from=builder /app/node_modules ./node_modules
+
+# Copy ONLY the source files we need
+COPY --from=builder /app/app.js /app/server.js ./
+
+# Copy package.json for metadata (optional but good practice)
+COPY --from=builder /app/package.json ./
+
+# Non-root user for security
+USER node
+
+EXPOSE 8000
+
+ENTRYPOINT ["node", "server.js"]
+
+# ============================================
+# Result:
+# - Builder stage: discarded after build (not in final image)
+# - Production stage: only has node_modules + source + slim Node.js
+# - No npm, no build tools, no devDependencies in production
+#
+# Build with: docker build -f Dockerfile.multistage -t my-app-slim .
+# Compare:    docker images | grep my-app
+# ============================================
