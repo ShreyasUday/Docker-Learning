@@ -1,0 +1,72 @@
+# ============================================
+# Docker Compose — Multi-Container Setup
+# ============================================
+# This file defines TWO services that work together:
+# 1. app  — our Node.js Express server
+# 2. db   — a PostgreSQL database
+#
+# Docker Compose handles networking between them automatically.
+# The app can reach the database using the hostname "db"
+# (the service name becomes the DNS name inside the Docker network).
+#
+# Run with:  docker compose up
+# Stop with: docker compose down
+# Nuke all:  docker compose down -v  (removes volumes too)
+# ============================================
+
+services:
+  # ----- Our Node.js Application -----
+  app:
+    build:
+      context: ./test
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - DATABASE_URL=postgresql://appuser:apppassword@db:5432/myappdb
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ----- PostgreSQL Database -----
+  db:
+    image: postgres:16-alpine     # Alpine variant = smaller image
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: myappdb
+    ports:
+      - "5432:5432"               # Expose to host for debugging (optional)
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # Named volume = data persists across restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d myappdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+# Named volumes persist data even when containers are destroyed
+# Delete with: docker compose down -v
+volumes:
+  pgdata:
+
+# ============================================
+# What's happening here:
+#
+# 1. "depends_on" with "condition: service_healthy"
+#    → App waits until Postgres is ACTUALLY ready, not just started
+#
+# 2. Named volume "pgdata"
+#    → Your database data survives `docker compose down`
+#    → Only `docker compose down -v` wipes it
+#
+# 3. DATABASE_URL uses "db" as hostname
+#    → Docker Compose creates a network where services
+#      can reach each other by service name
+#
+# 4. postgres:16-alpine
+#    → Alpine-based images are much smaller (~80MB vs ~400MB)
+# ============================================
