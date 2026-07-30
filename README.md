@@ -1,19 +1,19 @@
-# 🐳 Docker — From Zero to Containerized
+# Docker: From Zero to Containerized
 
 > **A hands-on guide to understanding Docker by actually building and containerizing a Node.js app.**
 
-If you've ever heard "it works on my machine" — Docker is the fix. This repo walks you through Docker fundamentals with real examples, from writing your first Dockerfile to orchestrating multi-container apps with Docker Compose.
+If you have ever heard "it works on my machine" - Docker is the fix. This repo walks you through Docker fundamentals with real examples, from writing your first Dockerfile to orchestrating multi-container apps with Docker Compose.
 
 ---
 
-## 📖 Table of Contents
+## Table of Contents
 
 - [What Even Is Docker?](#what-even-is-docker)
 - [Key Concepts You Need to Know](#key-concepts-you-need-to-know)
 - [Project Structure](#project-structure)
-- [The Dockerfile — Evolution](#the-dockerfile--evolution)
+- [The Dockerfile: Evolution](#the-dockerfile-evolution)
 - [Multi-Stage Builds](#multi-stage-builds)
-- [Docker Compose — Multiple Containers](#docker-compose--multiple-containers)
+- [Docker Compose: Multiple Containers](#docker-compose-multiple-containers)
 - [How to Run This Yourself](#how-to-run-this-yourself)
 - [Useful Docker Commands](#useful-docker-commands)
 - [Common Mistakes & Gotchas](#common-mistakes--gotchas)
@@ -47,12 +47,12 @@ Before we dive in, here are the building blocks:
 
 | Concept | What It Is | Real-World Analogy |
 |---------|-----------|-------------------|
-| **Image** | A blueprint/template for your container | A recipe 📝 |
-| **Container** | A running instance of an image | The actual dish you cooked 🍳 |
-| **Dockerfile** | Instructions to build an image | Step-by-step cooking instructions 👨‍🍳 |
-| **Registry** | Where images are stored (e.g., Docker Hub) | A cookbook library 📚 |
-| **Volume** | Persistent storage that survives container restarts | Your fridge — food stays even if you leave the kitchen 🧊 |
-| **Port Mapping** | Connecting container ports to your machine | A door between the container and the outside world 🚪 |
+| **Image** | A blueprint/template for your container | A recipe |
+| **Container** | A running instance of an image | The actual dish you cooked |
+| **Dockerfile** | Instructions to build an image | Step-by-step cooking instructions |
+| **Registry** | Where images are stored (e.g., Docker Hub) | A cookbook library |
+| **Volume** | Persistent storage that survives container restarts | Your fridge: food stays even if you leave the kitchen |
+| **Port Mapping** | Connecting container ports to your machine | A door between the container and the outside world |
 
 ### The Mental Model
 
@@ -69,32 +69,32 @@ Before we dive in, here are the building blocks:
 
 ```
 Docker-Learning/
-├── docker-compose.yml          # 🐙 Multi-container orchestration (app + Postgres)
-├── LICENSE                     # 📜 MIT License
-├── README.md                   # 📖 You are here
+├── docker-compose.yml          # Multi-container orchestration (app + Postgres)
+├── LICENSE                     # MIT License
+├── README.md                   # You are here
 └── test/
-    ├── .dockerignore           # 🚫 Files excluded from Docker build context
-    ├── Dockerfile              # 🔧 Production-ready Dockerfile (node:18-slim)
-    ├── Dockerfile.naive        # 📚 Original "naive" Dockerfile (for comparison)
-    ├── Dockerfile.multistage   # ⚡ Multi-stage build example
-    ├── app.js                  # 📦 Express app setup
-    ├── server.js               # 🚀 Server entry point
-    ├── package.json            # 📋 Node.js dependencies
-    └── package-lock.json       # 🔒 Locked dependency versions
+    ├── .dockerignore           # Files excluded from Docker build context
+    ├── Dockerfile              # Production-ready Dockerfile (node:18-slim)
+    ├── Dockerfile.naive        # Original "naive" Dockerfile (for comparison)
+    ├── Dockerfile.multistage   # Multi-stage build example
+    ├── app.js                  # Express app setup
+    ├── server.js               # Server entry point
+    ├── package.json            # Node.js dependencies
+    └── package-lock.json       # Locked dependency versions
 ```
 
 **What does the app do?**  
-It's a simple Express.js server that responds with a JSON message on the root route (`/`). The app itself is intentionally simple — the focus here is on **how we containerize it**, not the app logic.
+It is a simple Express.js server that responds with a JSON message on the root route (`/`). The app itself is intentionally simple: the focus here is on **how we containerize it**, not the app logic.
 
 ---
 
-## The Dockerfile — Evolution
+## The Dockerfile: Evolution
 
-One of the most valuable things I learned: **your first Dockerfile will work, but it won't be good.** Here's how mine evolved.
+One of the most valuable things I learned: **your first Dockerfile will work, but it won't be good.** Here is how mine evolved.
 
-### ❌ Version 1: The Naive Approach (`Dockerfile.naive`)
+### Version 1: The Naive Approach (`Dockerfile.naive`)
 
-This is how most people write their first Dockerfile — start from Ubuntu, manually install everything:
+This is how most people write their first Dockerfile: start from Ubuntu, manually install everything:
 
 ```dockerfile
 FROM ubuntu
@@ -115,15 +115,15 @@ RUN npm install
 ENTRYPOINT [ "node", "server.js" ]
 ```
 
-**What's wrong with this?**
-- 🐘 **Huge image** (~1GB+) — includes the entire Ubuntu OS
-- 🔓 **Runs as root** — security risk
-- 📦 **6 separate RUN layers** — each one adds to image size
-- 🔧 **Manual Node.js installation** — why, when official images exist?
-- 📭 **No WORKDIR** — files dumped in `/`
-- 📭 **No EXPOSE** — port isn't documented
+**What is wrong with this?**
+- **Huge image** (~1GB+) - includes the entire Ubuntu OS
+- **Runs as root** - security risk
+- **6 separate RUN layers** - each one adds to image size
+- **Manual Node.js installation** - why, when official images exist?
+- **No WORKDIR** - files dumped in `/`
+- **No EXPOSE** - port is not documented
 
-### ✅ Version 2: The Right Way (`Dockerfile`)
+### Version 2: The Right Way (`Dockerfile`)
 
 ```dockerfile
 FROM node:18-slim
@@ -149,20 +149,20 @@ ENTRYPOINT ["node", "server.js"]
 |--------|--------|-------|-----|
 | Base image | `ubuntu` (~1GB) | `node:18-slim` (~200MB) | Official images are pre-configured and smaller |
 | Working directory | `/` (root) | `/app` | Organized, no file conflicts |
-| Dependencies | `npm install` | `npm install --omit=dev` | Don't ship devDependencies to production |
+| Dependencies | `npm install` | `npm install --omit=dev` | Do not ship devDependencies to production |
 | User | `root` | `node` | Never run containers as root in production |
 | Port | Not documented | `EXPOSE 8000` | Self-documenting for other developers |
 | Install layers | 6 RUN commands | 1 RUN command | Fewer layers = smaller image |
 
-> 💡 **Key insight:** The `node:18-slim` image already has Node.js installed. Using it eliminates 5 of the 6 `RUN` commands from the naive version. Always check [Docker Hub](https://hub.docker.com/) for official images before building from a generic OS.
+> **Key insight:** The `node:18-slim` image already has Node.js installed. Using it eliminates 5 of the 6 `RUN` commands from the naive version. Always check [Docker Hub](https://hub.docker.com/) for official images before building from a generic OS.
 
 ---
 
 ## Multi-Stage Builds
 
-Once you're comfortable with basic Dockerfiles, multi-stage builds are the next level. They let you use one image for **building** and a different (smaller) image for **running**.
+Once you are comfortable with basic Dockerfiles, multi-stage builds are the next level. They let you use one image for **building** and a different (smaller) image for **running**.
 
-See [`Dockerfile.multistage`](test/Dockerfile.multistage) for the full annotated example. Here's the concept:
+See [`Dockerfile.multistage`](test/Dockerfile.multistage) for the full annotated example. Here is the concept:
 
 ```dockerfile
 # Stage 1: Build environment (has npm, build tools, devDependencies)
@@ -183,7 +183,7 @@ ENTRYPOINT ["node", "server.js"]
 ```
 
 **Why this matters:**
-- The `builder` stage is **discarded** — it never ends up in your final image
+- The `builder` stage is **discarded** - it never ends up in your final image
 - Production image has **no npm, no build tools, no devDependencies**
 - For real apps with TypeScript/bundling, this difference is massive
 
@@ -196,13 +196,13 @@ docker images | grep my-app
 
 ---
 
-## Docker Compose — Multiple Containers
+## Docker Compose: Multiple Containers
 
 Real applications rarely run alone. Your app needs a database, maybe a cache, a message queue. Docker Compose lets you define and run **multi-container setups** with a single file.
 
 The [`docker-compose.yml`](docker-compose.yml) in this repo sets up:
-1. **app** — our Node.js Express server
-2. **db** — a PostgreSQL 16 database
+1. **app** - our Node.js Express server
+2. **db** - a PostgreSQL 16 database
 
 ### Key Concepts Covered
 
@@ -232,10 +232,10 @@ volumes:
 ```
 
 **What to notice:**
-- **`depends_on` with `service_healthy`** — The app doesn't start until Postgres is actually accepting connections (not just when the container starts)
-- **Named volumes** — `pgdata` survives `docker compose down`. Only `docker compose down -v` wipes it
-- **Service networking** — The app reaches Postgres using `db` as the hostname. Docker Compose creates a network where services find each other by name
-- **Alpine images** — `postgres:16-alpine` is ~80MB vs ~400MB for the full image
+- **`depends_on` with `service_healthy`** - The app does not start until Postgres is actually accepting connections (not just when the container starts)
+- **Named volumes** - `pgdata` survives `docker compose down`. Only `docker compose down -v` wipes it
+- **Service networking** - The app reaches Postgres using `db` as the hostname. Docker Compose creates a network where services find each other by name
+- **Alpine images** - `postgres:16-alpine` is ~80MB vs ~400MB for the full image
 
 ### Running It
 
@@ -319,9 +319,9 @@ docker images | grep app-
 
 ## Useful Docker Commands
 
-Here's a cheat sheet of commands I use all the time:
+Here is a cheat sheet of commands I use all the time:
 
-### 🔨 Building & Running
+### Building & Running
 
 ```bash
 # Build an image from a Dockerfile
@@ -337,7 +337,7 @@ docker run -d -p <host-port>:<container-port> <image-name>
 docker run -it <image-name> bash
 ```
 
-### 📊 Inspecting
+### Inspecting
 
 ```bash
 # List all running containers
@@ -356,7 +356,7 @@ docker logs <container-id>
 docker exec -it <container-id> bash
 ```
 
-### 🐙 Docker Compose
+### Docker Compose
 
 ```bash
 # Start all services
@@ -372,7 +372,7 @@ docker compose logs -f
 docker compose up --build
 ```
 
-### 🧹 Cleanup
+### Cleanup
 
 ```bash
 # Stop a running container
@@ -394,66 +394,66 @@ docker system prune -a
 
 Things I ran into so you don't have to:
 
-### ❌ Using a generic OS as your base image
+### Using a generic OS as your base image
 ```dockerfile
-# 🚫 Installing Node.js manually on Ubuntu
+# Installing Node.js manually on Ubuntu
 FROM ubuntu
 RUN apt-get update && apt-get install -y curl
 RUN curl -sL https://deb.nodesource.com/setup_18.x | bash -
 RUN apt-get install -y nodejs
 
-# ✅ Use the official image — it's smaller, faster, and maintained
+# Use the official image: it is smaller, faster, and maintained
 FROM node:18-slim
 ```
 
-### ❌ Running as root
+### Running as root
 ```dockerfile
-# 🚫 Default is root — security risk
+# Default is root: security risk
 ENTRYPOINT ["node", "server.js"]
 
-# ✅ Use the built-in non-root user
+# Use the built-in non-root user
 USER node
 ENTRYPOINT ["node", "server.js"]
 ```
 
-### ❌ Not exposing/mapping ports
+### Not exposing/mapping ports
 ```bash
-# 🚫 Container runs but you can't access it
+# Container runs but you cannot access it
 docker run my-app
 
-# ✅ Map the ports!
+# Map the ports!
 docker run -p 8000:8000 my-app
 ```
 
-### ❌ Copying node_modules into the image
+### Copying node_modules into the image
 ```dockerfile
-# 🚫 Don't copy node_modules — it's OS-specific and bloated
+# Do not copy node_modules: it is OS-specific and bloated
 COPY . .
 
-# ✅ Copy only what you need, let npm install handle dependencies
+# Copy only what you need, let npm install handle dependencies
 COPY package*.json ./
 RUN npm install
 ```
 
-### ❌ No .dockerignore
+### No .dockerignore
 ```
-# 🚫 Without .dockerignore, Docker sends EVERYTHING to the build daemon
+# Without .dockerignore, Docker sends EVERYTHING to the build daemon
 # Including node_modules, .git, and test files
 
-# ✅ Add a .dockerignore (just like .gitignore)
+# Add a .dockerignore (just like .gitignore)
 node_modules
 .git
 npm-debug.log
 ```
 
-### ❌ Too many RUN layers
+### Too many RUN layers
 ```dockerfile
-# 🚫 Each RUN creates a new layer (bigger image)
+# Each RUN creates a new layer (bigger image)
 RUN apt-get update
 RUN apt-get install -y curl
 RUN apt-get install -y nodejs
 
-# ✅ Chain commands to reduce layers
+# Chain commands to reduce layers
 RUN apt-get update && apt-get install -y curl nodejs
 ```
 
@@ -461,18 +461,18 @@ RUN apt-get update && apt-get install -y curl nodejs
 
 ## What I Learned
 
-1. **Always use official base images** — `node:18-slim` over `ubuntu` + manual installs. Smaller, faster, maintained.
-2. **Layer caching is your friend** — Copy `package.json` before source code so dependency installs are cached.
-3. **Never run as root** — Add `USER node` (or equivalent) to your Dockerfile.
-4. **`.dockerignore` is not optional** — Without it, you're sending gigabytes of `node_modules` and `.git` to the build daemon.
-5. **Multi-stage builds are worth learning** — Even for simple apps, they teach you to think about what actually needs to be in production.
-6. **Docker Compose is how real apps work** — Single containers are for learning; Compose is for building.
-7. **`docker exec -it <id> bash`** is your best debugging tool — Jump inside a running container and poke around.
-8. **Healthchecks matter** — `depends_on` alone doesn't wait for a service to be _ready_, only _started_. Use `service_healthy`.
+1. **Always use official base images**: `node:18-slim` over `ubuntu` + manual installs. Smaller, faster, maintained.
+2. **Layer caching is your friend**: Copy `package.json` before source code so dependency installs are cached.
+3. **Never run as root**: Add `USER node` (or equivalent) to your Dockerfile.
+4. **`.dockerignore` is not optional**: Without it, you're sending gigabytes of `node_modules` and `.git` to the build daemon.
+5. **Multi-stage builds are worth learning**: Even for simple apps, they teach you to think about what actually needs to be in production.
+6. **Docker Compose is how real apps work**: Single containers are for learning; Compose is for building.
+7. **`docker exec -it <id> bash`** is your best debugging tool: Jump inside a running container and poke around.
+8. **Healthchecks matter**: `depends_on` alone doesn't wait for a service to be _ready_, only _started_. Use `service_healthy`.
 
 ---
 
-## 🗺️ Learning Roadmap
+## Learning Roadmap
 
 - [x] Write a basic Dockerfile
 - [x] Optimize with official base images
@@ -485,7 +485,7 @@ RUN apt-get update && apt-get install -y curl nodejs
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Runtime:** Node.js 18
 - **Framework:** Express.js 5
@@ -495,12 +495,12 @@ RUN apt-get update && apt-get install -y curl nodejs
 
 ---
 
-## 📜 License
+## License
 
-This project is licensed under the [MIT License](LICENSE) — feel free to learn from it, fork it, and build on it.
+This project is licensed under the [MIT License](LICENSE) - feel free to learn from it, fork it, and build on it.
 
 ---
 
 <p align="center">
-  <i>Built while learning Docker 🐳 — because the best way to learn is to build and teach.</i>
+  <i>Built while learning Docker - because the best way to learn is to build and teach.</i>
 </p>
