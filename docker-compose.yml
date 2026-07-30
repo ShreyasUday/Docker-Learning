@@ -1,9 +1,9 @@
 # ============================================
-# Docker Compose — Multi-Container Setup
+# Docker Compose: Multi-Container Setup
 # ============================================
 # This file defines TWO services that work together:
-# 1. app  — our Node.js Express server
-# 2. db   — a PostgreSQL database
+# 1. app: our Node.js Express server
+# 2. db: a PostgreSQL database
 #
 # Docker Compose handles networking between them automatically.
 # The app can reach the database using the hostname "db"
@@ -54,19 +54,19 @@ volumes:
   pgdata:
 
 # ============================================
-# What's happening here:
+# What is happening here:
 #
 # 1. "depends_on" with "condition: service_healthy"
-#    → App waits until Postgres is ACTUALLY ready, not just started
+#    - App waits until Postgres is ACTUALLY ready, not just started
 #
 # 2. Named volume "pgdata"
-#    → Your database data survives `docker compose down`
-#    → Only `docker compose down -v` wipes it
+#    - Your database data survives `docker compose down`
+#    - Only `docker compose down -v` wipes it
 #
 # 3. DATABASE_URL uses "db" as hostname
-#    → Docker Compose creates a network where services
+#    - Docker Compose creates a network where services
 #      can reach each other by service name
 #
 # 4. postgres:16-alpine
-#    → Alpine-based images are much smaller (~80MB vs ~400MB)
+#    - Alpine-based images are much smaller (~80MB vs ~400MB)
 # ============================================
